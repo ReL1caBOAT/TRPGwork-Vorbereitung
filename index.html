@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
-<title>TRPGwork · Vorbereitung</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#15120b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TRPGwork">
+<title>TRPGwork · Vorbereitung</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315120b'/%3E%3Cpath d='M16 4.5 26.5 10.5v11L16 27.5 5.5 21.5v-11Z' fill='none' stroke='%23ece0c6' stroke-width='1.4'/%3E%3Cpath d='M11 14h10M11 19h10M16 11.6v9.2' stroke='%23d8b46a' stroke-width='1.6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;900&amp;display=swap">
@@ -493,18 +493,35 @@ body::after{
 .bm-lv{
   width:16px;height:16px;flex:none;display:grid;place-items:center;padding:0;
   border:1px solid var(--rule);background:transparent;color:var(--dim);
-  font-family:var(--mono);font-size:8px;line-height:1;cursor:pointer;transition:.15s;
+  font-family:var(--mono);font-size:8px;line-height:1;transition:.15s;user-select:none;
 }
-.bm-lv:hover{border-color:var(--accent);color:var(--accent)}
 .bm-lv.lv-h1{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:700}
 .bm-lv.lv-h2{background:transparent;border-color:var(--ink-a35);color:var(--ink)}
 .bm-lv.lv-text{background:transparent;border-color:transparent;color:var(--faint);font-size:9px}
 .bm-lv.lv-root{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.bm-item[draggable="true"]{cursor:grab}
+.bm-item.dragging{opacity:.4}
+.bm-item.drop-on{background:var(--surface-1);border-color:var(--accent);border-left-color:var(--accent);outline:1px dashed var(--accent);outline-offset:-3px}
+.de-bms.drop-root{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 40%)}
+.de-bms.drop-root .bm-root{border-color:var(--accent);outline:1px dashed var(--accent);outline-offset:-3px}
 .bm-item.lv-h1{font-size:12px;font-weight:600;color:var(--ink)}
 .bm-item.lv-h2{font-size:11.5px;color:var(--ink)}
 .bm-item.lv-text{font-size:11px;color:var(--dim)}
 .bm-root{border-bottom:1px solid var(--rule-soft);margin-bottom:3px;padding-bottom:8px}
 .bm-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-fold{
+  width:13px;height:15px;flex:none;padding:0;border:0;background:transparent;cursor:pointer;
+  color:var(--dim);font-family:var(--mono);font-size:10px;line-height:15px;text-align:center;
+  border-radius:3px;
+}
+.bm-fold:hover{color:var(--accent);background:var(--surface-2)}
+.bm-fold-sp{width:13px;flex:none}
+.bm-cnt{
+  flex:none;min-width:15px;height:15px;padding:0 4px;border-radius:8px;
+  font-family:var(--mono);font-size:9px;line-height:15px;text-align:center;
+  color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);
+}
+.bm-item.folded .bm-name{color:var(--dim)}
 .bm-rename{
   flex:1;min-width:0;height:20px;border:1px solid var(--accent);background:var(--paper);
   color:var(--ink);font-family:inherit;font-size:11.5px;padding:0 5px;outline:none;
@@ -797,6 +814,16 @@ html[data-glass="on"] .cs-panel{border-radius:18px;background:color-mix(in srgb,
 .seg button.on{background:var(--rail-ink);color:#241f16;opacity:1}
 .seg button:hover:not(.on){color:#fff6e2;opacity:1}
 .mapbar-actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex-wrap:wrap}
+.sync-auto{
+  display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 9px;border-radius:999px;
+  border:1px solid var(--rail-rule-strong);color:var(--rail-dim);font-size:11px;letter-spacing:.06em;
+  cursor:pointer;user-select:none;
+}
+.sync-auto:hover{color:var(--rail-ink);border-color:var(--rail-dim)}
+.sync-auto input{appearance:none;width:26px;height:14px;border-radius:999px;background:rgba(236,224,198,.18);position:relative;cursor:pointer;transition:background .18s}
+.sync-auto input::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:#cfc2a5;transition:transform .18s,background .18s}
+.sync-auto input:checked{background:rgba(216,182,107,.55)}
+.sync-auto input:checked::after{transform:translateX(12px);background:#241f16}
 .mapbar .btn{
   min-height:30px;padding:5px 10px;font-size:11px;letter-spacing:.04em;
   background:var(--rail-ink);border-color:var(--rail-ink);color:#241f16;
@@ -1226,6 +1253,7 @@ html[data-glass="on"] .toast{
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20.2 4.4v4.6h-4.6"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.4L19 10.3l-5.1 1.9L12 18l-1.9-5.8L5 10.3l5.1-1.9z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2"/>
 </symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6L5 12l6 6"/></symbol>
@@ -1442,6 +1470,7 @@ html[data-glass="on"] .toast{
         <button class="btn sm ghost" id="cardAiBtn" title="用 AI 提炼摘要与关键词"><svg class="ic"><use href="#i-spark"/></svg>AI</button>
         <button class="icon-btn" id="cardSearchBtn" title="搜索正文、书签、线索（Ctrl / ⌘ + F）"><svg class="ic"><use href="#i-search"/></svg></button>
         <button class="btn sm ghost" id="cardMapBtn"><svg class="ic"><use href="#i-map"/></svg>记录板</button>
+        <button class="icon-btn" id="cardSyncBtn" title="按当前书签刷新记录板"><svg class="ic"><use href="#i-refresh"/></svg></button>
         <button class="btn sm primary" id="cardSave">完成</button>
         <button class="icon-btn" id="cardClose" title="关闭">×</button>
       </div>
@@ -1478,6 +1507,8 @@ html[data-glass="on"] .toast{
         <button data-fmt="logic">逻辑图</button>
       </div>
       <div class="mapbar-actions">
+        <label class="sync-auto" id="mapAutoWrap" title="关掉后改书签不会自动重建，只在按「刷新」时同步"><input type="checkbox" id="mapAuto"><span>自动</span></label>
+        <button class="btn ghost" data-mact="sync" title="按备团卡当前的书签与归属重新同步"><svg class="ic"><use href="#i-refresh"/></svg>刷新</button>
         <button class="btn ghost" data-mact="tidy"><svg class="ic"><use href="#i-spark"/></svg>整理</button>
         <button class="btn ghost" data-mact="add"><svg class="ic"><use href="#i-plus"/></svg>节点</button>
         <button class="btn ghost" data-mact="del">－ 节点</button>
@@ -2427,6 +2458,7 @@ class DocEditor {
     this.opts = opts || {};
     this.doc = null;
     this.active = 'main';
+    this.folded = new Set();
     this.q = '';
     this.scope = 'all';
     this.matches = [];
@@ -2446,7 +2478,7 @@ class DocEditor {
         <aside class="de-side">
           <div class="de-side-head"><span>书签锚点</span><button class="mini" data-a="addbm" title="在正文里选中一句，再点这里加书签">＋</button></div>
           <div class="de-bms"></div>
-          <div class="de-side-foot">书签是正文里的锚点，分大 / 小 / 正文三级。双击名字可改名，点左侧字徽可换级。</div>
+          <div class="de-side-foot">书签是正文里的锚点，分大 / 小 / 正文三级。双击名字可改名，▾ 折叠下级，拖动可改归属。</div>
         </aside>
         <section class="de-main">
           <div class="de-tools">${TOOLBAR_HTML}</div>
@@ -2481,6 +2513,12 @@ class DocEditor {
 
   bind() {
     this.side.addEventListener('click', e => {
+      const fold = e.target.closest('[data-fold]');
+      if (fold) {
+        e.stopPropagation();
+        this.toggleFold(fold.dataset.fold);
+        return;
+      }
       const del = e.target.closest('.bm-del');
       if (del) {
         e.stopPropagation();
@@ -2495,6 +2533,51 @@ class DocEditor {
       }
       const item = e.target.closest('.bm-item');
       if (item) this.showSection(item.dataset.id);
+    });
+
+    /* ---------- 拖动书签调整归属 ---------- */
+    this.side.addEventListener('dragstart', e => {
+      const it = e.target.closest('.bm-item');
+      if (!it || it.dataset.id === 'main') { e.preventDefault(); return; }
+      this.dragId = it.dataset.id;
+      it.classList.add('dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', this.dragId);
+      }
+    });
+    this.side.addEventListener('dragend', () => {
+      this.dragId = null;
+      this.side.querySelectorAll('.dragging,.drop-on').forEach(el => el.classList.remove('dragging', 'drop-on'));
+      this.side.classList.remove('drop-root');
+    });
+    this.side.addEventListener('dragover', e => {
+      if (!this.dragId) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      const it = e.target.closest('.bm-item');
+      const valid = it && (it.dataset.id === 'main' || it.dataset.id !== this.dragId);
+      this.side.querySelectorAll('.drop-on').forEach(el => el.classList.remove('drop-on'));
+      if (valid) {
+        if (it.dataset.id === 'main') this.side.classList.add('drop-root');
+        else { this.side.classList.remove('drop-root'); it.classList.add('drop-on'); }
+      } else {
+        this.side.classList.toggle('drop-root', !it);
+      }
+    });
+    this.side.addEventListener('dragleave', e => {
+      if (e.target === this.side) this.side.classList.remove('drop-root');
+    });
+    this.side.addEventListener('drop', e => {
+      if (!this.dragId) return;
+      e.preventDefault();
+      const it = e.target.closest('.bm-item');
+      const target = it ? it.dataset.id : 'main';
+      const id = this.dragId;
+      this.dragId = null;
+      this.side.querySelectorAll('.dragging,.drop-on').forEach(el => el.classList.remove('dragging', 'drop-on'));
+      this.side.classList.remove('drop-root');
+      this.reparent(id, target);
     });
 
     $('[data-a="addbm"]', this.host).addEventListener('click', () => this.openBookmarkDialog());
@@ -2587,7 +2670,8 @@ class DocEditor {
     if (this.scopeSel) this.scopeSel.addEventListener('change', () => {
       this.scope = this.scopeSel.value;
       this.runSearch({ keep: false, jump: false });
-    });    this.searchEl.addEventListener('click', e => {
+    });
+    this.searchEl.addEventListener('click', e => {
       const b = e.target.closest('[data-s]');
       if (!b) return;
       const s = b.dataset.s;
@@ -2633,6 +2717,7 @@ class DocEditor {
     this.doc = doc || blankDoc();
     if (!this.doc.main) this.doc.main = { html: '' };
     if (!Array.isArray(this.doc.bookmarks)) this.doc.bookmarks = [];
+    this.folded = new Set(Array.isArray(this.doc.folded) ? this.doc.folded.filter(id => this.doc.bookmarks.some(b => b.id === id)) : []);
     this.scrollPos = {};
     this.closeBookmarkDialog();
     this.active = 'main';
@@ -2643,6 +2728,8 @@ class DocEditor {
     this.rt.innerHTML = this.doc.main.html || '';
     this.rtwrap.scrollTop = 0;
     this.fillAnchorPos();
+    this.deriveParents();
+    this.syncLevels();
     this.renderSide();
   }
 
@@ -2726,27 +2813,178 @@ class DocEditor {
     } catch (e) { }
   }
 
+  /* ---------- 书签树：模组 → 大标题 → 小标题 → 正文 ---------- */
+  tree() {
+    const all = this.bookmarks();
+    const ids = new Set(all.map(b => b.id));
+    const parentOf = b => (b.parentId && ids.has(b.parentId) && b.parentId !== b.id) ? b.parentId : null;
+    const kids = new Map();
+    all.forEach(b => {
+      const p = parentOf(b);
+      if (!kids.has(p)) kids.set(p, []);
+      kids.get(p).push(b);
+    });
+    const out = [];
+    const walk = (pid, depth) => {
+      (kids.get(pid) || []).forEach(b => {
+        out.push({ b, depth });
+        walk(b.id, depth + 1);
+      });
+    };
+    walk(null, 1);
+    return out;
+  }
+
+  depthMap() {
+    const m = new Map();
+    this.tree().forEach(x => m.set(x.b.id, x.depth));
+    return m;
+  }
+
+  depthOfId(id) {
+    const find = i => this.doc.bookmarks.find(x => x.id === i);
+    let d = 1, cur = find(id), guard = 0;
+    while (cur && cur.parentId && guard++ < 30) {
+      const p = find(cur.parentId);
+      if (!p) break;
+      d += 1; cur = p;
+    }
+    return d;
+  }
+
+  /* 缺 parentId 的老数据：按级别 + 正文顺序补出归属 */
+  deriveParents() {
+    const list = this.bookmarks();
+    let lastH1 = null, lastH2 = null;
+    list.forEach(b => {
+      if (b.parentId === undefined) {
+        if (b.level === 'h2') b.parentId = lastH1 ? lastH1.id : null;
+        else if (b.level === 'text') b.parentId = (lastH2 || lastH1) ? (lastH2 || lastH1).id : null;
+        else b.parentId = null;
+      }
+      if (b.level === 'h1') { lastH1 = b; lastH2 = null; }
+      else if (b.level === 'h2') lastH2 = b;
+    });
+  }
+
+  /* 级别永远等于深度：1 大标题 / 2 小标题 / 3+ 正文 */
+  syncLevels() {
+    this.tree().forEach(x => { x.b.level = x.depth === 1 ? 'h1' : x.depth === 2 ? 'h2' : 'text'; });
+  }
+
   renderSide() {
     if (!this.side) return;
     const card = getCard(state.cardId);
     const title = (card && card.title) || '模组';
     const rows = [`<div class="bm-item bm-root lv-rootrow ${this.active === 'main' ? 'on' : ''}" data-id="main">
+        <span class="bm-fold-sp"></span>
         <span class="bm-lv lv-root">模</span>
         <span class="bm-name" title="回到正文开头">${esc(title)}</span>
       </div>`];
+    const kids = new Map();
     this.bookmarks().forEach(b => {
-      const lv = b.level === 'h1' || b.level === 'h2' ? b.level : 'text';
-      const label = lv === 'h1' ? '大' : lv === 'h2' ? '小' : '文';
-      const pad = lv === 'h1' ? 4 : lv === 'h2' ? 18 : 30;
-      rows.push(`<div class="bm-item lv-${lv} ${b.id === this.active ? 'on' : ''}" data-id="${b.id}" style="padding-left:${pad}px">
-        <button class="bm-lv lv-${lv}" data-lvcyc="${b.id}" title="点击切换级别：大标题 → 小标题 → 正文">${label}</button>
+      const p = (b.parentId && this.doc.bookmarks.some(x => x.id === b.parentId) && b.parentId !== b.id) ? b.parentId : null;
+      if (!kids.has(p)) kids.set(p, []);
+      kids.get(p).push(b);
+    });
+    const countDeep = id => {
+      let n = 0;
+      const walk = pid => (kids.get(pid) || []).forEach(b => { n += 1; walk(b.id); });
+      walk(id);
+      return n;
+    };
+    const walk = (pid, depth) => {
+      (kids.get(pid) || []).forEach(b => {
+        const lv = depth === 1 ? 'h1' : depth === 2 ? 'h2' : 'text';
+        const label = depth === 1 ? '大' : depth === 2 ? '小' : '文';
+        const pad = 2 + (depth - 1) * 13;
+        const has = (kids.get(b.id) || []).length > 0;
+        const folded = has && this.folded.has(b.id);
+        const hidden = folded ? countDeep(b.id) : 0;
+        rows.push(`<div class="bm-item lv-${lv} ${b.id === this.active ? 'on' : ''} ${folded ? 'folded' : ''}" data-id="${b.id}" data-depth="${depth}" draggable="true" style="padding-left:${pad}px">
+        ${has ? `<button class="bm-fold" data-fold="${b.id}" title="${folded ? '展开' : '折叠'}下级的 ${countDeep(b.id)} 条">${folded ? '▸' : '▾'}</button>` : '<span class="bm-fold-sp"></span>'}
+        <span class="bm-lv lv-${lv}" title="${depth === 1 ? '大标题（直接挂在模组下）' : depth === 2 ? '小标题' : '正文条目'}">${label}</span>
         <span class="bm-name" title="${esc(b.quote || '')}">${esc(b.title || '未命名书签')}</span>
+        ${folded ? `<span class="bm-cnt" title="折叠了 ${hidden} 条">${hidden}</span>` : ''}
         <button class="bm-del" title="删除书签">×</button>
       </div>`);
-    });
+        if (!folded) walk(b.id, depth + 1);
+      });
+    };
+    walk(null, 1);
     this.side.innerHTML = rows.join('');
     this.refreshAnchors();
     this.highlightActive();
+    /* 当前书签在侧栏里自动滚到看得见的位置 */
+    const act = this.side.querySelector('.bm-item.on');
+    if (act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+  }
+
+  /* ---------- 折叠 ---------- */
+  isFolded(id) { return this.folded.has(id); }
+
+  saveFolded() {
+    const arr = [...this.folded];
+    if (this.doc) this.doc.folded = arr;
+    const c = getCard(state.cardId);
+    if (c) {
+      c.doc.folded = arr.slice();
+      touch(c);
+      save();
+    }
+  }
+
+  toggleFold(id) {
+    if (!id) return;
+    if (this.folded.has(id)) this.folded.delete(id);
+    else this.folded.add(id);
+    this.saveFolded();
+    this.renderSide();
+    this.opts.onStructural && this.opts.onStructural();
+  }
+
+  /* 展开某条书签的所有上级，让它在侧栏里露出来 */
+  expandTo(id) {
+    if (!id || id === 'main') return false;
+    const find = i => this.bookmarks().find(x => x.id === i);
+    let changed = false, cur = find(id), guard = 0;
+    while (cur && cur.parentId && guard++ < 30) {
+      if (this.folded.delete(cur.parentId)) changed = true;
+      cur = find(cur.parentId);
+    }
+    if (changed) this.saveFolded();
+    return changed;
+  }
+
+  /* 拖到某个书签上 = 挂到它下面；拖到空白/模组行 = 回到大标题 */
+  reparent(dragId, targetId) {
+    if (!dragId || dragId === targetId) return;
+    const b = this.doc.bookmarks.find(x => x.id === dragId);
+    if (!b) return;
+    let parentId = null;
+    if (targetId && targetId !== 'main') {
+      const t = this.doc.bookmarks.find(x => x.id === targetId);
+      if (!t) return;
+      const depth = this.depthMap();
+      if (depth.get(t.id) >= 3) parentId = t.parentId || null;   /* 挂在正文条目上 → 当同级 */
+      else parentId = t.id;
+      /* 不能拖进自己的子孙里 */
+      let p = parentId ? this.doc.bookmarks.find(x => x.id === parentId) : null;
+      while (p) {
+        if (p.id === dragId) { toast('不能挂到它自己的下级里', 'err'); return; }
+        p = p.parentId ? this.doc.bookmarks.find(x => x.id === p.parentId) : null;
+      }
+    }
+    b.parentId = parentId;
+    if (parentId) this.folded.delete(parentId);   /* 挂进去就把新上级展开，别把刚拖的东西藏起来 */
+    this.syncLevels();
+    this.active = b.id;
+    this.expandTo(b.id);
+    this.renderSide();
+    this.opts.onChange && this.opts.onChange();
+    this.opts.onStructural && this.opts.onStructural();
+    const lv = b.level === 'h1' ? '大标题' : b.level === 'h2' ? '小标题' : '正文条目';
+    toast(`「${b.title || '书签'}」现在是${lv}`);
   }
 
   markActive() {
@@ -2769,8 +3007,11 @@ class DocEditor {
     }
     const b = this.doc.bookmarks.find(x => x.id === id);
     if (!b) return;
+    /* 目标被折叠在里面时，自动把上级展开，侧栏才会露出这一行 */
+    const wasFolded = this.expandTo(id);
     this.active = id;
-    this.markActive();
+    if (wasFolded) this.renderSide();
+    else this.markActive();
     this.highlightActive();
     if (opts.fromSearch) return;
     const r = this.anchorRange(b);
@@ -2822,16 +3063,6 @@ class DocEditor {
       ev.stopPropagation();
     });
     input.addEventListener('blur', () => finish(true));
-  }
-
-  cycleLevel(id) {    const b = this.doc && this.doc.bookmarks.find(x => x.id === id);
-    if (!b) return;
-    b.level = b.level === 'h1' ? 'h2' : b.level === 'h2' ? 'text' : 'h1';
-    this.active = id;
-    this.renderSide();
-    this.opts.onChange && this.opts.onChange();
-    this.opts.onStructural && this.opts.onStructural();
-    toast('级别：' + (b.level === 'h1' ? '大标题' : b.level === 'h2' ? '小标题' : '正文'));
   }
 
   /* 记录选区所在的句子 + 位移，作为锚点 */
@@ -2902,11 +3133,21 @@ class DocEditor {
     const lvRow = document.getElementById('bmLevels');
     const lvBtn = lvRow && lvRow.querySelector('[data-lv].on');
     const level = lvBtn ? lvBtn.dataset.lv : 'h1';
-    const b = { id: uid(), title, level, quote: anchor.quote, pos: anchor.pos };
+    const b = { id: uid(), title, level, quote: anchor.quote, pos: anchor.pos, parentId: null };
+    /* 按选择级别先挂到它前面最近的上级；之后随便拖 */
+    if (level !== 'h1') {
+      const prev = this.bookmarks().filter(x => !Number.isFinite(x.pos) || !Number.isFinite(b.pos) || x.pos <= b.pos);
+      const lastH1 = [...prev].reverse().find(x => this.depthOfId(x.id) === 1);
+      const lastH2 = [...prev].reverse().find(x => this.depthOfId(x.id) === 2);
+      const target = level === 'text' ? (lastH2 || lastH1) : lastH1;
+      b.parentId = target ? target.id : null;
+    }
     this.doc.bookmarks.push(b);
+    this.syncLevels();
     this.pendingQuote = null;
     this.closeBookmarkDialog();
     this.active = b.id;
+    this.expandTo(b.id);
     this.renderSide();
     this.opts.onChange && this.opts.onChange();
     this.opts.onStructural && this.opts.onStructural();
@@ -3783,6 +4024,29 @@ function syncCardToMap(card) {
   map.updatedAt = Date.now();
 }
 
+/* 手动刷新：忽略自动开关，按备团卡当前书签和归属重建一次（位置、手写节点都尽量保留） */
+function refreshMapFromCard(silent) {
+  const map = currentMap();
+  if (!map) return false;
+  if (!map.cardId) { if (!silent) toast('这块记录板还没关联备团卡'); return false; }
+  const card = getCard(map.cardId);
+  if (!card) { if (!silent) toast('关联的备团卡不在了', 'err'); return false; }
+  rebuildFromCard(map, card);
+  touch(map);
+  save(true);
+  ensurePositions(map);
+  if (map.fmt === 'structure' && map.nodes.every(n => n._auto === true)) applyStructureLayout(map);
+  if (state.mapId === map.id) {
+    $('#mapAuto').checked = !!map.autoSync;
+    renderMap();
+  }
+  if (!silent) {
+    const n = (card.doc.bookmarks || []).length;
+    toast(`已按 ${n} 条书签刷新记录板`);
+  }
+  return true;
+}
+
 /* 从备团卡的书签重建思维导图节点，尽量复用已有节点的位置 */
 function rebuildFromCard(map, card) {
   const title = card.title || '未命名备团卡';
@@ -3802,7 +4066,7 @@ function rebuildFromCard(map, card) {
   nodes.push(root);
   used.add(root.id);
 
-  /* 只用书签标题和层级长树：模组 → 大标题 → 小标题 → 正文条目；不搬书签下的正文 */
+  /* 只用书签标题和归属关系长树：模组 → 大标题 → 小标题 → 正文条目；不搬书签下的正文 */
   const list = (card.doc.bookmarks || []).slice().sort((a, b) => {
     const pa = Number.isFinite(a.pos) ? a.pos : null, pb = Number.isFinite(b.pos) ? b.pos : null;
     if (pa == null && pb == null) return 0;
@@ -3810,19 +4074,47 @@ function rebuildFromCard(map, card) {
     if (pb == null) return -1;
     return pa - pb;
   });
+  const ids = new Set(list.map(b => b.id));
+  /* 老数据没有显式归属：按级别和顺序补一份，效果和之前一致 */
+  const parentOf = new Map();
   let lastH1 = null, lastH2 = null;
   list.forEach(b => {
+    let p = b.parentId;
+    if (p === undefined || (p && !ids.has(p))) {
+      if (b.level === 'h2') p = lastH1 ? lastH1.id : null;
+      else if (b.level === 'text') p = (lastH2 || lastH1) ? (lastH2 || lastH1).id : null;
+      else p = null;
+    }
+    parentOf.set(b.id, p || null);
+    if (b.level === 'h1') { lastH1 = b; lastH2 = null; }
+    else if (b.level === 'h2') lastH2 = b;
+  });
+
+  const bmNodes = new Map();
+  list.forEach(b => {
     const bTitle = b.title || '未命名书签';
-    const lv = b.level === 'h1' || b.level === 'h2' ? b.level : 'text';
-    let parentId = root.id;
-    if (lv === 'h2') parentId = lastH1 ? lastH1.id : root.id;
-    if (lv === 'text') parentId = lastH2 ? lastH2.id : (lastH1 ? lastH1.id : root.id);
-    const prevB = pick(bTitle);
-    const bn = Object.assign({ id: prevB ? prevB.id : uid(), parentId, text: bTitle }, pos(null, prevB));
+    /* 先按书签 id 认领老节点（改过名的也能对上），再退回按文字匹配 */
+    const prevB = old.find(n => !used.has(n.id) && n.bmId === b.id)
+      || old.find(n => !used.has(n.id) && !n.bmId && n.text === bTitle);
+    const bn = Object.assign({ id: prevB ? prevB.id : uid(), parentId: null, text: bTitle, bmId: b.id }, pos(null, prevB));
+    bmNodes.set(b.id, bn);
     nodes.push(bn);
     used.add(bn.id);
-    if (lv === 'h1') { lastH1 = bn; lastH2 = null; }
-    if (lv === 'h2') lastH2 = bn;
+  });
+  list.forEach(b => {
+    const bn = bmNodes.get(b.id);
+    const p = parentOf.get(b.id);
+    const pn = p ? bmNodes.get(p) : null;
+    bn.parentId = pn ? pn.id : root.id;
+  });
+
+  /* 手动加的节点（不挂书签）保留下来，父节点还在就接回原位，父节点没了就挂到根上 */
+  old.forEach(n => {
+    if (used.has(n.id) || n.id === map.rootId) return;
+    const keep = Object.assign({}, n);
+    if (!keep.parentId || ![...nodes].some(x => x.id === keep.parentId)) keep.parentId = root.id;
+    nodes.push(keep);
+    used.add(keep.id);
   });
 
   map.nodes = nodes;
@@ -4011,6 +4303,7 @@ function openMap(id) {
 
   $('#mapTitle').value = map.title || '';
   $('#mapFav').classList.toggle('on', !!map.favorite);
+  $('#mapAuto').checked = !!map.autoSync;
   $$('#fmtSeg button').forEach(b => b.classList.toggle('on', b.dataset.fmt === map.fmt));
   $('#backToCard').style.display = map.cardId ? '' : 'none';
 
@@ -4161,7 +4454,6 @@ function addNodeFrom(anchorId) {
     }
   }
   map.nodes.push(node);
-  map.autoSync = false;
   mapUI.selected = node.id;
   mapUI.chainNode = node.id;
   mapUI.chainParent = parent.id;
@@ -4192,15 +4484,26 @@ function deleteSelected() {
     });
   }
   const parentId = node.parentId;
+  const bmIds = new Set(map.nodes.filter(n => toRemove.has(n.id) && n.bmId).map(n => n.bmId));
   map.nodes = map.nodes.filter(n => !toRemove.has(n.id));
-  map.autoSync = false;
+  /* 挂书签的节点删掉，正文那份书签也一起去掉，刷新后不会又冒出来 */
+  let bmGone = 0;
+  if (map.cardId && bmIds.size) {
+    const card = getCard(map.cardId);
+    if (card) {
+      const before = (card.doc.bookmarks || []).length;
+      card.doc.bookmarks = (card.doc.bookmarks || []).filter(b => !bmIds.has(b.id));
+      bmGone = before - card.doc.bookmarks.length;
+      if (bmGone) card.updatedAt = Date.now();
+    }
+  }
   mapUI.selected = parentId || null;
   mapUI.chainNode = null;
   mapUI.chainParent = null;
   touch(map);
   save();
   renderMap();
-  toast('已删除节点' + (toRemove.size > 1 ? `（含 ${toRemove.size - 1} 个下级）` : ''));
+  toast('已删除节点' + (toRemove.size > 1 ? `（含 ${toRemove.size - 1} 个下级）` : '') + (bmGone ? `，同时移除 ${bmGone} 条书签` : ''));
 }
 
 function tidyMap() {
@@ -4248,8 +4551,12 @@ function editNode(id) {
         const card = getCard(map.cardId);
         if (card) { card.title = node.text; card.updatedAt = Date.now(); }
       }
+    } else if (node.bmId && map.cardId) {
+      /* 在导图上改名，等于改书签标题，回正文时书签栏同步 */
+      const card = getCard(map.cardId);
+      const bm = card && (card.doc.bookmarks || []).find(x => x.id === node.bmId);
+      if (bm) { bm.title = node.text; card.updatedAt = Date.now(); }
     }
-    map.autoSync = false;
     touch(map);
     save();
     renderMap();
@@ -5123,6 +5430,21 @@ function bindEvents() {
     else cardJumpTextHit(g, g.hits[hi < 0 ? 0 : hi]);
   });
 
+  $('#cardSyncBtn').addEventListener('click', () => {
+    const c = getCard(state.cardId);
+    if (!c) return;
+    const map = getMap(c.mapId);
+    if (!map) { toast('这张卡还没有对应的记录板', 'err'); return; }
+    /* 就地按书签重建一次，不必先打开记录板 */
+    rebuildFromCard(map, c);
+    map.autoSync = !!map.autoSync;
+    touch(map);
+    save(true);
+    const n = (c.doc.bookmarks || []).length;
+    toast(`记录板已按 ${n} 条书签刷新`);
+    if (state.view === 'cards' || state.view === 'maps' || state.view === 'home') renderView(state.view);
+  });
+
   $('#cardMapBtn').addEventListener('click', () => {
     const c = getCard(state.cardId);
     if (!c) return;
@@ -5162,11 +5484,22 @@ function bindEvents() {
 
   $$('.mapbar [data-mact]').forEach(b => b.addEventListener('click', () => {
     const a = b.dataset.mact;
-    if (a === 'tidy') tidyMap();
+    if (a === 'sync') refreshMapFromCard();
+    else if (a === 'tidy') tidyMap();
     else if (a === 'add') { if (mapUI.selected) addNodeFrom(mapUI.selected); else toast('先选中一个节点'); }
     else if (a === 'del') deleteSelected();
     else if (a === 'export') exportMap();
   }));
+
+  $('#mapAuto').addEventListener('change', e => {
+    const map = currentMap();
+    if (!map) return;
+    map.autoSync = e.target.checked;
+    touch(map);
+    save();
+    if (map.autoSync) { refreshMapFromCard(true); toast('已开启自动同步：改书签会跟着长'); }
+    else toast('已关闭自动同步：只在你按「刷新」时同步');
+  });
 
   let titleTimer = 0;
   $('#mapTitle').addEventListener('input', e => {
