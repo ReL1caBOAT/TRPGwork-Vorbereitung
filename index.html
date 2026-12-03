@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
 <title>TRPGwork · Vorbereitung</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#15120b">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315120b'/%3E%3Cpath d='M16 4.5 26.5 10.5v11L16 27.5 5.5 21.5v-11Z' fill='none' stroke='%23ece0c6' stroke-width='1.4'/%3E%3Cpath d='M11 14h10M11 19h10M16 11.6v9.2' stroke='%23d8b46a' stroke-width='1.6'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"> href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315120b'/%3E%3Cpath d='M16 4.5 26.5 10.5v11L16 27.5 5.5 21.5v-11Z' fill='none' stroke='%23ece0c6' stroke-width='1.4'/%3E%3Cpath d='M11 14h10M11 19h10M16 11.6v9.2' stroke='%23d8b46a' stroke-width='1.6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;900&amp;display=swap">
 <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
@@ -690,6 +687,22 @@ html[data-glass="on"] .cs-panel{border-radius:18px;background:color-mix(in srgb,
   padding:15px 18px 14px;display:none;
 }
 .tagdlg.open{display:block;animation:fade .16s ease}
+
+/* ---------- 新建书签弹窗 ---------- */
+.bm-dlg{
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:81;
+  width:min(340px,calc(100vw - 32px));
+  background:var(--paper);border:1px solid var(--ink);box-shadow:0 30px 70px -34px rgba(0,0,0,.7);
+  padding:16px 18px 14px;display:none;opacity:1;
+}
+.bm-dlg.open{display:block;animation:fade .16s ease}
+.bm-dlg .nd-note{margin-bottom:10px}
+.bm-input{
+  width:100%;height:34px;border:1px solid var(--rule);background:var(--paper-lift);
+  color:var(--ink);font-family:inherit;font-size:13px;padding:0 10px;outline:none;
+}
+.bm-input:focus{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.bm-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .tg-label{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--dim);margin:11px 0 6px}
 .tg-grid{display:flex;flex-wrap:wrap;gap:5px}
 .tg-chip{
@@ -935,7 +948,7 @@ html[data-glass="on"] .paper{
   -webkit-backdrop-filter:blur(18px) saturate(1.2);
   backdrop-filter:blur(18px) saturate(1.2);
 }
-html[data-glass="on"] :is(.wcard,.profile,.clue-side,.newdlg){
+html[data-glass="on"] :is(.wcard,.profile,.clue-side,.newdlg,.bm-dlg){
   background:linear-gradient(148deg,var(--glass-fill-strong),var(--glass-fill-soft) 55%,var(--glass-fill));
   border:1px solid rgba(255,255,255,.6);
   box-shadow:0 16px 34px -28px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.86);
@@ -946,6 +959,7 @@ html[data-glass="on"] .wcard::after{background:var(--accent);opacity:.9}
 html[data-glass="on"] .profile{border-radius:20px;padding:20px 18px 16px}
 html[data-glass="on"] .clue-side{border-left-color:rgba(255,255,255,.4)}
 html[data-glass="on"] .newdlg{border-radius:20px;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-glass="on"] .bm-dlg{border-radius:18px;background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 html[data-glass="on"] :is(.ccard,.mitem,.rrow,.home-archive,.backup,.stat){border-radius:16px}
 html[data-glass="on"] .ccard{padding:12px 14px 12px 16px}
 html[data-glass="on"] .ccard::before{border-radius:16px 0 0 0}
@@ -1214,6 +1228,18 @@ html[data-glass="on"] .toast{
   <span class="tg-label">年代背景 / ERA</span>
   <div class="tg-seg" id="tgEra"></div>
   <div class="tg-foot"><button class="btn sm ghost danger" id="tagClear">清除</button><button class="btn sm primary" id="tagSave">保存</button></div>
+</div>
+
+<!-- 新建书签 -->
+<div class="dlg-scrim" id="bmScrim" hidden></div>
+<div class="bm-dlg" id="bmDlg" role="dialog" aria-label="新建书签">
+  <div class="nd-head"><span>新建书签</span><button class="tp-x" id="bmClose" title="关闭">×</button></div>
+  <p class="nd-note">书签单独保存一段内容；不填标题就叫「空书签」。</p>
+  <input class="bm-input" id="bmTitleInput" placeholder="空书签" maxlength="60" autocomplete="off">
+  <div class="bm-foot">
+    <button class="btn sm ghost" id="bmCancel" type="button">取消</button>
+    <button class="btn sm primary" id="bmCreate" type="button">建立书签</button>
+  </div>
 </div>
 
 <!-- 备团卡编辑浮层 -->
@@ -1516,6 +1542,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  if (cardEditor && cardEditor.bmOpen) { cardEditor.closeBookmarkDialog(); return; }
   openThemePanel(false);
   const nd = document.querySelector('#newCardDlg');
   if (nd && nd.classList.contains('open')) openNewCardDlg(false);
@@ -2138,6 +2165,12 @@ const TOOLBAR_HTML = `
   </div>
   <div class="tdiv"></div>
   <div class="tgrp">
+    <button class="tbtn txt" data-cmd="selectAll" title="全选当前内容">全选</button>
+    <button class="tbtn txt" data-cmd="cleanSpaces" title="删除多余空格（保留英文词间空格）">删空格</button>
+    <button class="tbtn txt" data-cmd="cleanBlank" title="删除空行">删空行</button>
+  </div>
+  <div class="tdiv"></div>
+  <div class="tgrp">
     <button class="tbtn txt" data-cmd="search" title="搜索 / 替换">查找</button>
     <button class="tbtn txt" data-cmd="clear" title="清除格式">清除</button>
   </div>
@@ -2169,6 +2202,8 @@ class DocEditor {
     this.index = -1;
     this.searchOpen = false;
     this.viewMode = 'edit';
+    this.scrollPos = {};
+    this.bmOpen = false;
     this.build();
     this.bind();
   }
@@ -2229,7 +2264,24 @@ class DocEditor {
       if (item) this.showSection(item.dataset.id);
     });
 
-    $('[data-a="addbm"]', this.host).addEventListener('click', () => this.addBookmark());
+    $('[data-a="addbm"]', this.host).addEventListener('click', () => this.openBookmarkDialog());
+
+    this.rtwrap.addEventListener('scroll', () => {
+      if (this.doc && this.active) this.scrollPos[this.active] = this.rtwrap.scrollTop;
+    }, { passive: true });
+
+    const bmDlg = document.getElementById('bmDlg');
+    if (bmDlg) {
+      const input = document.getElementById('bmTitleInput');
+      document.getElementById('bmClose').addEventListener('click', () => this.closeBookmarkDialog());
+      document.getElementById('bmCancel').addEventListener('click', () => this.closeBookmarkDialog());
+      document.getElementById('bmScrim').addEventListener('click', () => this.closeBookmarkDialog());
+      document.getElementById('bmCreate').addEventListener('click', () => this.createBookmarkFromDialog());
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); this.createBookmarkFromDialog(); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeBookmarkDialog(); }
+      });
+    }
 
     this.titleInput.addEventListener('input', () => {
       const sec = this.sec();
@@ -2332,6 +2384,8 @@ class DocEditor {
     this.doc = doc || blankDoc();
     if (!this.doc.main) this.doc.main = { html: '' };
     if (!Array.isArray(this.doc.bookmarks)) this.doc.bookmarks = [];
+    this.scrollPos = {};
+    this.closeBookmarkDialog();
     this.active = 'main';
     this.closeSearch();
     this.setViewMode('edit');
@@ -2355,12 +2409,15 @@ class DocEditor {
     this.rt.innerHTML = sec.ref.html || '';
     this.titleBar.classList.toggle('hide', sec.isMain);
     this.titleInput.value = sec.isMain ? '' : (sec.ref.title || '');
+    const y = this.scrollPos[this.active] || 0;
+    this.rtwrap.scrollTop = y;
   }
 
   showSection(id, opts) {
     opts = opts || {};
     if (!this.doc) return;
     if (id === this.active) { this.renderSide(); return; }
+    this.scrollPos[this.active] = this.rtwrap.scrollTop;
     this.flush();
     this.active = id;
     this.renderSide();
@@ -2369,25 +2426,57 @@ class DocEditor {
     if (!opts.fromSearch && this.searchOpen && this.q) this.runSearch({ keep: true, jump: false });
   }
 
-  addBookmark() {
+  openBookmarkDialog() {
     this.flush();
-    const n = (this.doc.bookmarks ? this.doc.bookmarks.length : 0) + 1;
-    const b = { id: uid(), title: '书签 ' + n, html: '' };
+    const dlg = document.getElementById('bmDlg');
+    const scrim = document.getElementById('bmScrim');
+    if (!dlg) return;
+    this.bmOpen = true;
+    scrim.hidden = false;
+    dlg.classList.add('open');
+    const input = document.getElementById('bmTitleInput');
+    input.value = '';
+    setTimeout(() => input.focus(), 60);
+  }
+
+  closeBookmarkDialog() {
+    const dlg = document.getElementById('bmDlg');
+    const scrim = document.getElementById('bmScrim');
+    if (!dlg) return;
+    this.bmOpen = false;
+    dlg.classList.remove('open');
+    scrim.hidden = true;
+  }
+
+  createBookmarkFromDialog() {
+    const input = document.getElementById('bmTitleInput');
+    const raw = (input ? input.value : '').trim();
+    if (!this.doc) return;
+    this.flush();
+    let title = raw;
+    if (!title) {
+      const used = (this.doc.bookmarks || []).map(b => b.title || '');
+      title = '空书签';
+      let i = 2;
+      while (used.includes(title)) { title = '空书签 ' + i; i += 1; }
+    }
+    const b = { id: uid(), title, html: '' };
     this.doc.bookmarks.push(b);
+    this.scrollPos[b.id] = 0;
+    this.closeBookmarkDialog();
     this.renderSide();
     this.showSection(b.id);
     this.opts.onChange && this.opts.onChange();
     this.opts.onStructural && this.opts.onStructural();
-    this.titleInput.focus();
-    this.titleInput.select();
+    setTimeout(() => this.rt.focus(), 60);
   }
 
   removeBookmark(id) {
     this.flush();
     const b = this.doc.bookmarks.find(x => x.id === id);
     if (!b) return;
-    if (!confirm(`删除书签「${b.title || '未命名'}」？内容会一并删除。`)) return;
     this.doc.bookmarks = this.doc.bookmarks.filter(x => x.id !== id);
+    delete this.scrollPos[id];
     if (this.active === id) this.active = 'main';
     this.renderSide();
     this.applySection();
@@ -2448,8 +2537,81 @@ class DocEditor {
       case 'indent': this.indentBlock(1); break;
       case 'outdent': this.indentBlock(-1); break;
       case 'clear': this.exec('removeFormat'); break;
+      case 'selectAll': this.selectAll(); break;
+      case 'cleanSpaces': this.cleanSpaces(); break;
+      case 'cleanBlank': this.cleanBlank(); break;
       case 'search': this.openSearch(); break;
     }
+  }
+
+  selectAll() {
+    if (!this.rt) return;
+    this.rt.focus();
+    const range = document.createRange();
+    range.selectNodeContents(this.rt);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+
+  cleanSpaces() {
+    const sec = this.sec();
+    if (!sec) return;
+    const before = this.rt.innerHTML;
+    const CJK = '\\u2E80-\\u9FFF\\uF900-\\uFAFF\\uFF01-\\uFF60';
+    const reAfter = new RegExp(`([${CJK}])\\s+`, 'g');
+    const reBefore = new RegExp(`\\s+([${CJK}])`, 'g');
+    const walker = document.createTreeWalker(this.rt, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      let s = node.nodeValue;
+      if (!s) return;
+      s = s.replace(/\u00A0|\u3000/g, ' ');
+      s = s.replace(reAfter, '$1').replace(reBefore, '$1');
+      s = s.replace(/[ \t]{2,}/g, ' ');
+      node.nodeValue = s;
+    });
+    const blocks = [this.rt, ...this.rt.querySelectorAll('p,div,li,blockquote,h1,h2,h3,h4,td,th')];
+    blocks.forEach(el => {
+      const first = (function deepFirst(root) {
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let n = w.nextNode();
+        while (n && !n.nodeValue.trim()) n = w.nextNode();
+        return n;
+      })(el);
+      if (first) first.nodeValue = first.nodeValue.replace(/^[ \t]+/, '');
+      const last = (function deepLast(root) {
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+        let n = w.nextNode(), last = null;
+        while (n) { if (n.nodeValue.trim()) last = n; n = w.nextNode(); }
+        return last;
+      })(el);
+      if (last) last.nodeValue = last.nodeValue.replace(/[ \t]+$/, '');
+    });
+    if (this.rt.innerHTML === before) { toast('没有可清理的空格'); return; }
+    this.afterEdit();
+    toast('空格已清理');
+  }
+
+  cleanBlank() {
+    const sec = this.sec();
+    if (!sec) return;
+    const before = this.rt.innerHTML;
+    Array.from(this.rt.children).forEach(el => {
+      if (/^(HR|IMG|VIDEO|AUDIO|IFRAME|TABLE|UL|OL|BLOCKQUOTE|PRE|FIGURE|SVG|CANVAS)$/.test(el.tagName)) return;
+      if (el.querySelector('img,hr,table,iframe,video,audio,svg,canvas')) return;
+      const text = (el.textContent || '').replace(/\u200B/g, '').replace(/\u00A0/g, ' ').trim();
+      if (!text) el.remove();
+    });
+    Array.from(this.rt.childNodes).forEach(n => {
+      if (n.nodeType === 3 && !n.nodeValue.replace(/\u200B/g, '').replace(/\u00A0/g, ' ').trim()) n.remove();
+    });
+    if (this.rt.innerHTML === before) { toast('没有空行'); return; }
+    if (!this.rt.textContent.trim()) this.rt.innerHTML = '';
+    this.afterEdit();
+    this.scrollPos[this.active] = this.rtwrap.scrollTop;
+    toast('空行已删除');
   }
 
   wrapSelection(styles) {
@@ -3121,6 +3283,7 @@ function openCard(id) {
 function closeCard() {
   if (!state.cardId) return;
   cardEditor.flush();
+  cardEditor.closeBookmarkDialog();
   const card = getCard(state.cardId);
   if (card) {
     if (!card.title.trim()) card.title = '未命名备团卡';
