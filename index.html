@@ -520,7 +520,7 @@ body::after{
 .bm-fold:hover{color:var(--accent);background:var(--surface-2)}
 .bm-fold-sp{width:13px;height:15px;flex:none;margin-top:1px}
 .bm-cnt{
-  flex:none;min-width:11px;height:12px;padding:0 3px;border-radius:6px;margin-left:auto;
+  order:3;flex:none;min-width:11px;height:12px;padding:0 3px;border-radius:6px;margin-left:auto;
   font-family:var(--mono);font-size:7.5px;line-height:12px;letter-spacing:0;text-align:center;
   color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent);
 }
@@ -542,7 +542,7 @@ body::after{
   font-family:inherit;font-size:11px;color:var(--dim);cursor:pointer;transition:.15s;
 }
 .bm-lvrow button.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
-.bm-del{width:16px;height:17px;flex:none;border:0;background:transparent;color:var(--faint);font-family:inherit;font-size:12px;cursor:pointer;opacity:0;margin:1px -3px 0 0}
+.bm-del{order:2;width:16px;height:17px;flex:none;border:0;background:transparent;color:var(--faint);font-family:inherit;font-size:12px;cursor:pointer;opacity:0;margin:1px -3px 0 0}
 .bm-item:hover .bm-del{opacity:1}
 .bm-del:hover{color:var(--danger)}
 .de-side-foot{padding:10px 14px;border-top:1px solid var(--rule-soft);font-family:var(--mono);font-size:8.5px;line-height:1.8;letter-spacing:.03em;color:var(--faint)}
