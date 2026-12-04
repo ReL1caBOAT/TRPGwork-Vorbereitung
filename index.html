@@ -4962,6 +4962,10 @@ async function aiChat(messages, opts) {
   } catch (e) {
     clearTimeout(timer);
     if (e.name === 'AbortError') throw new Error('请求超时，模组可能太长，试试只选当前正文');
+    /* 公网页面（https://xxx.github.io）调本机端口，会被浏览器的「本地网络访问」权限拦掉 */
+    if (isLocal && /^https?:/i.test(location.protocol) && !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])/i.test(location.href)) {
+      throw new Error('浏览器不允许网页版访问本机模型：请改用桌面版 TRPGwork，或在设置里换成云端接口');
+    }
     throw new Error('连不上接口，检查网络、地址，或该服务是否允许网页跨域调用');
   }
   clearTimeout(timer);
@@ -5148,7 +5152,7 @@ function openAiResult() {
 function renderAiResult(d) {
   aiData = d;
   const sum = (d.summary || '').trim();
-  const kws = Array.isArray(d.keywords) ? d.keywords.filter(Boolean) : [];
+  const kws = Array.isArray(d.keywords) ? d.keywords.map(k => String(k == null ? '' : k).trim()).filter(Boolean) : [];
   const npcs = Array.isArray(d.npcs) ? d.npcs.filter(n => n && n.name) : [];
   const clues = Array.isArray(d.clues) ? d.clues.filter(Boolean) : [];
   $('#aiSecSummary').classList.toggle('on', !!sum);
