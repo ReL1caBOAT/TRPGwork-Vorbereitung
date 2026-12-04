@@ -1024,6 +1024,35 @@ html[data-glass="on"] .cs-panel{border-radius:18px;background:color-mix(in srgb,
 .ai-out.on{display:flex}
 .ai-sec{display:none}
 .ai-sec.on{display:block}
+/* 后台提炼：右下角小条 */
+.ai-mini{
+  position:fixed;right:20px;bottom:20px;z-index:95;display:flex;align-items:stretch;
+  border:1px solid var(--ink);background:var(--paper);
+  box-shadow:0 20px 44px -22px rgba(0,0,0,.65);
+  font-family:var(--mono);font-size:9px;letter-spacing:.08em;color:var(--ink);
+}
+.ai-mini[hidden]{display:none}
+.ai-mini-main{
+  display:flex;align-items:center;gap:8px;padding:9px 12px;border:0;background:none;
+  color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;
+}
+.ai-mini-main:hover{background:var(--paper-lift)}
+.ai-mini-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.ai-mini.run .ai-mini-dot{animation:aiPulse 1.15s ease-in-out infinite}
+.ai-mini.done .ai-mini-dot{background:var(--verd)}
+.ai-mini.err{border-color:var(--danger)}
+.ai-mini.err .ai-mini-dot{background:var(--danger)}
+.ai-mini-time{color:var(--faint);font-variant-numeric:tabular-nums}
+.ai-mini-x{
+  border:0;border-left:1px solid var(--rule);background:none;color:var(--dim);
+  cursor:pointer;padding:0 8px;font-size:11px;line-height:1;
+}
+.ai-mini-x:hover{color:var(--danger)}
+@keyframes aiPulse{0%,100%{opacity:1}50%{opacity:.22}}
+#cardAiBtn.has-res{position:relative}
+#cardAiBtn.has-res::after{
+  content:'';position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--accent);
+}
 .ai-sec>label{
   display:block;font-family:var(--mono);font-size:8px;letter-spacing:.14em;color:var(--dim);margin-bottom:5px;
 }
@@ -1426,6 +1455,7 @@ html[data-glass="on"] .toast{
     <button class="btn sm primary" id="aiRun" type="button"><svg class="ic"><use href="#i-spark"/></svg>开始提炼</button>
     <span class="ai-prog" id="aiProg"></span>
   </div>
+  <p class="ai-hint">开始后自动收进右下角，提炼期间可以照常改正文、跳书签。</p>
   <div class="ai-out" id="aiOut">
     <div class="ai-sec" id="aiSecSummary">
       <label>剧情摘要 / SUMMARY</label>
@@ -1450,6 +1480,16 @@ html[data-glass="on"] .toast{
     <button class="btn sm ghost" id="aiApplyAppend" type="button">追加到正文</button>
     <button class="btn sm primary" id="aiApplyBm" type="button">存入正文并建锚点</button>
   </div>
+</div>
+
+<!-- 后台提炼状态条 -->
+<div class="ai-mini run" id="aiMini" hidden>
+  <button class="ai-mini-main" type="button" id="aiMiniBtn">
+    <span class="ai-mini-dot"></span>
+    <span class="ai-mini-txt" id="aiMiniTxt">AI 提炼中</span>
+    <span class="ai-mini-time" id="aiMiniTime">0:00</span>
+  </button>
+  <button class="ai-mini-x" type="button" id="aiMiniX" title="收起">×</button>
 </div>
 
 <!-- 备团卡编辑浮层 -->
@@ -5047,6 +5087,7 @@ function openAiDlg(open) {
     $('#aiNote').textContent = `当前模组可读文字约 ${cnt.toLocaleString()} 字。只整理，不代写。`;
     $('#aiProg').textContent = '';
     $('#aiProg').className = 'ai-prog';
+    if (aiBusy) setAiProg('正在后台提炼… 可以先改正文', 'on');
   }
 }
 
@@ -5055,6 +5096,53 @@ function setAiProg(msg, kind) {
   if (!el) return;
   el.textContent = msg || '';
   el.className = 'ai-prog' + (kind ? ' ' + kind : (msg ? ' on' : ''));
+}
+
+/* ---- 后台提炼：右下角状态条 ---- */
+let aiCardId = null;      // 这次提炼属于哪张卡
+let aiMiniState = '';     // run / done / err
+let aiMiniErr = '';
+let aiMiniTimer = null;
+let aiMiniStart = 0;
+
+function aiMiniShow(kind, text) {
+  const el = $('#aiMini');
+  if (!el) return;
+  aiMiniState = kind;
+  el.hidden = false;
+  el.className = 'ai-mini ' + kind;
+  $('#aiMiniTxt').textContent = text;
+  $('#aiMiniTime').hidden = kind !== 'run';
+  clearInterval(aiMiniTimer);
+  if (kind === 'run') {
+    aiMiniStart = Date.now();
+    const tick = () => {
+      const s = Math.max(0, Math.floor((Date.now() - aiMiniStart) / 1000));
+      $('#aiMiniTime').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+    };
+    tick();
+    aiMiniTimer = setInterval(tick, 1000);
+  }
+}
+
+function aiMiniHide() {
+  const el = $('#aiMini');
+  if (el) el.hidden = true;
+  clearInterval(aiMiniTimer);
+  aiMiniTimer = null;
+}
+
+function openAiResult() {
+  if (aiCardId && state.cardId !== aiCardId) {
+    if (state.cardId) closeCard();
+    if (getCard(aiCardId)) openCard(aiCardId);
+  }
+  openAiDlg(true);
+  if (aiMiniState === 'err') setAiProg(aiMiniErr || '提炼失败', 'err');
+  else if (aiBusy) setAiProg('正在后台提炼… 可以先改正文', 'on');
+  else if (aiData) setAiProg('整理完成', 'ok');
+  aiMiniHide();
+  $('#cardAiBtn').classList.remove('has-res');
 }
 
 function renderAiResult(d) {
@@ -5076,7 +5164,11 @@ function renderAiResult(d) {
 }
 
 async function runAi() {
-  if (aiBusy) return;
+  if (aiBusy) {
+    toast('AI 正在后台提炼，结果出来会提示', '');
+    openAiDlg(false);
+    return;
+  }
   const card = getCard(state.cardId);
   if (!card) { toast('先打开一张备团卡', 'err'); return; }
   aiCfg = aiCfg || loadAiCfg();
@@ -5089,18 +5181,29 @@ async function runAi() {
   const task = $('#aiTask').value;
   const extra = $('#aiReq').value.trim();
   aiBusy = true;
+  aiCardId = card.id;
+  aiMiniErr = '';
+  aiData = null;
+  $('#cardAiBtn').classList.remove('has-res');
   $('#aiRun').disabled = true;
   $('#aiFoot').hidden = true;
   $('#aiOut').classList.remove('on');
   setAiProg('正在提炼…');
+  /* 收进右下角，正文照常可编辑 */
+  aiMiniShow('run', 'AI 提炼中');
+  openAiDlg(false);
   try {
     const raw = await aiDigest(text, task, extra, m => setAiProg(m));
-    setAiProg('整理完成', 'ok');
     renderAiResult(aiParseJSON(raw));
-    toast('提炼完成');
+    setAiProg('整理完成', 'ok');
+    aiMiniShow('done', '提炼完成 · 查看结果');
+    $('#cardAiBtn').classList.add('has-res');
+    toast('提炼完成 · 右下角可查看');
   } catch (e) {
-    setAiProg(e.message, 'err');
-    toast(e.message, 'err');
+    aiMiniErr = e.message || '提炼失败';
+    setAiProg(aiMiniErr, 'err');
+    aiMiniShow('err', '提炼失败 · 点开看看');
+    toast(aiMiniErr, 'err');
   } finally {
     aiBusy = false;
     $('#aiRun').disabled = false;
@@ -5368,6 +5471,8 @@ function bindEvents() {
   $('#aiClose').addEventListener('click', () => openAiDlg(false));
   $('#aiScrim').addEventListener('click', () => openAiDlg(false));
   $('#aiRun').addEventListener('click', runAi);
+  $('#aiMiniBtn').addEventListener('click', openAiResult);
+  $('#aiMiniX').addEventListener('click', () => aiMiniHide());
   $('#aiTest').addEventListener('click', testAi);
   $('#aiChips').addEventListener('click', e => {
     const d = e.target.closest('[data-kwdel]');
