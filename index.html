@@ -848,7 +848,17 @@ html[data-glass="on"] .cs-panel{border-radius:18px;background:color-mix(in srgb,
   background-size:24px 24px;cursor:grab;
 }
 .map-viewport.panning{cursor:grabbing}
-.map-inner{position:relative;min-width:100%;min-height:100%;transform-origin:0 0}
+.map-inner{position:relative;min-width:100%;min-height:100%;transform-origin:0 0;will-change:transform}
+.map-zoom{
+  position:absolute;right:16px;bottom:16px;z-index:8;display:flex;align-items:center;gap:1px;padding:3px;
+  background:rgba(20,17,12,.8);border:1px solid rgba(236,224,198,.2);border-radius:2px;
+  box-shadow:0 12px 28px -16px rgba(0,0,0,.9);opacity:.5;transition:opacity .18s;
+}
+.map-zoom:hover,.map-zoom:focus-within{opacity:1}
+.map-zoom button{width:26px;height:23px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:#ecdfc6;font-size:14px;line-height:1;cursor:pointer;border-radius:1px}
+.map-zoom button:hover{background:rgba(236,224,198,.14)}
+.map-zoom .mz-val{min-width:44px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:#cfc2a5;text-align:center;cursor:pointer;user-select:none}
+html[data-glass="on"] .map-zoom{border-radius:11px;background:rgba(20,17,12,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 #mapLinks{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 #mapNodes{position:absolute;left:0;top:0;right:0;bottom:0}
 .node{
@@ -1577,6 +1587,12 @@ html[data-glass="on"] .toast{
           <div id="mapNodes"></div>
         </div>
       </div>
+      <div class="map-zoom" id="mapZoom">
+        <button data-mz="out" title="缩小">−</button>
+        <span class="mz-val" id="mzVal" title="点一下回到 100%">100%</span>
+        <button data-mz="in" title="放大">＋</button>
+        <button data-mz="fit" title="整张图适配窗口">⤢</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1916,7 +1932,7 @@ function loadStore() {
 
 const store = loadStore();
 const state = { view: 'home', cardId: null, mapId: null, cardQuery: '', mapQuery: '', mapFilter: 'all' };
-const mapUI = { selected: null, chainNode: null, chainParent: null, positions: null };
+const mapUI = { selected: null, chainNode: null, chainParent: null, positions: null, zoom: 1 };
 
 function getCard(id) { return store.cards.find(c => c.id === id) || null; }
 function getMap(id) { return store.maps.find(m => m.id === id) || null; }
@@ -2976,13 +2992,15 @@ class DocEditor {
     return d;
   }
 
-  /* 缺 parentId 的老数据：按级别 + 正文顺序补出归属 */
+  /* 缺 parentId 的老数据：按级别 + 正文顺序补出归属；父书签被删了的也重挂，别留断链 */
   deriveParents() {
     const list = this.bookmarks();
+    const ids = new Set(list.map(b => b.id));
     const lastAt = [];
     list.forEach(b => {
       const d = bmDepthOf(b.level);
-      if (b.parentId === undefined) {
+      const bad = b.parentId === b.id || (b.parentId && !ids.has(b.parentId));
+      if (b.parentId === undefined || bad) {
         let parent = null;
         for (let k = d - 1; k >= 1; k--) {
           if (lastAt[k]) { parent = lastAt[k]; break; }
@@ -4189,6 +4207,14 @@ function deleteCard(id) {
   toast('已删除备团卡');
 }
 
+/* 在导图上改名 / 删书签之后，把正文那边开着的书签栏也刷一遍，别让两边说的不是一回事 */
+function refreshOpenEditor(card) {
+  if (!card || !cardEditor || state.cardId !== card.id) return;
+  cardEditor.deriveParents();
+  cardEditor.syncLevels();
+  cardEditor.renderSide();
+}
+
 function syncCardToMap(card) {
   const map = getMap(card.mapId);
   if (!map) return;
@@ -4285,9 +4311,11 @@ function rebuildFromCard(map, card) {
     bn.parentId = pn ? pn.id : root.id;
   });
 
-  /* 手动加的节点（不挂书签）保留下来，父节点还在就接回原位，父节点没了就挂到根上 */
+  /* 手动加的节点（不挂书签）保留下来，父节点还在就接回原位，父节点没了就挂到根上。
+     挂了 bmId 却对不上书签的，是正文里已经删掉的书签，节点一起清掉，免得变成幽灵节点 */
   old.forEach(n => {
     if (used.has(n.id) || n.id === map.rootId) return;
+    if (n.bmId) return;
     const keep = Object.assign({}, n);
     if (!keep.parentId || ![...nodes].some(x => x.id === keep.parentId)) keep.parentId = root.id;
     nodes.push(keep);
@@ -4322,6 +4350,8 @@ function rebuildFromCard(map, card) {
       });
     }
   }
+  /* 整张图都没被手拖过：改完归属就按新结构重排，不然连线变了、框还停老位置，看着像没同步 */
+  if (map.fmt === 'structure' && nodes.length && nodes.every(n => n._auto === true)) applyStructureLayout(map);
   map.updatedAt = Date.now();
 }
 
@@ -4485,6 +4515,7 @@ function openMap(id) {
   $('#backToCard').style.display = map.cardId ? '' : 'none';
 
   renderMap();
+  applyMapZoom(Number.isFinite(map.zoom) ? map.zoom : 1);
   const vp = $('#mapViewport');
   vp.scrollTop = 0;
   vp.scrollLeft = 0;
@@ -4565,9 +4596,8 @@ function renderMap() {
   const H = Math.max(460, Math.round(b.maxY + 90));
 
   const inner = $('#mapInner');
-  inner.style.width = W + 'px';
-  inner.style.height = H + 'px';
-
+  setStageSize(W, H);
+  if (inner) inner.style.transform = (mapUI.zoom || 1) === 1 ? '' : `scale(${mapUI.zoom})`;
   const links = $('#mapLinks');
   links.setAttribute('width', W);
   links.setAttribute('height', H);
@@ -4598,6 +4628,62 @@ function renderMap() {
 
 function paintSelection() {
   $$('#mapNodes .node').forEach(el => el.classList.toggle('sel', el.dataset.id === mapUI.selected));
+}
+
+/* ---------- 画布缩放 ---------- */
+let zoomSaveTimer = 0;
+/* 舞台尺寸按缩放同比放大，滚动条才会跟着变长；节点坐标仍是原始坐标 */
+function setStageSize(w, h) {
+  const inner = $('#mapInner');
+  if (!inner) return;
+  if (Number.isFinite(w)) mapUI.stageW = Math.max(720, w);
+  if (Number.isFinite(h)) mapUI.stageH = Math.max(460, h);
+  const z = mapUI.zoom || 1;
+  const sw = Math.round((mapUI.stageW || 720) * z);
+  const sh = Math.round((mapUI.stageH || 460) * z);
+  if (inner.style.width !== sw + 'px') inner.style.width = sw + 'px';
+  if (inner.style.height !== sh + 'px') inner.style.height = sh + 'px';
+}
+function applyMapZoom(z) {
+  mapUI.zoom = clamp(Number.isFinite(z) ? z : 1, 0.25, 2.5);
+  const inner = $('#mapInner');
+  /* 用 transform 缩放：节点坐标、连线、拖动都还按原始坐标算，不会互相打架 */
+  if (inner) inner.style.transform = mapUI.zoom === 1 ? '' : `scale(${mapUI.zoom})`;
+  setStageSize();
+  const lab = $('#mzVal');
+  if (lab) lab.textContent = Math.round(mapUI.zoom * 100) + '%';
+  const m = currentMap();
+  if (m) m.zoom = mapUI.zoom;
+}
+function queueZoomSave() {
+  clearTimeout(zoomSaveTimer);
+  zoomSaveTimer = setTimeout(() => { const m = currentMap(); if (m) { touch(m); save(); } }, 350);
+}
+/* 以视口内某点为锚缩放，缩放前后锚点下的内容不跑 */
+function zoomMapAt(z, mx, my) {
+  const vp = $('#mapViewport');
+  if (!vp) return;
+  const old = mapUI.zoom || 1;
+  const nz = clamp(z, 0.25, 2.5);
+  if (Math.abs(nz - old) < 0.001) return;
+  const cx = (vp.scrollLeft + mx) / old;
+  const cy = (vp.scrollTop + my) / old;
+  applyMapZoom(nz);
+  /* 让 CSS 先算完 transform，再落滚动位置 */
+  vp.scrollLeft = cx * nz - mx;
+  vp.scrollTop = cy * nz - my;
+}
+function fitMapZoom() {
+  const map = currentMap();
+  const vp = $('#mapViewport');
+  if (!map || !vp) return;
+  ensurePositions(map);
+  const b = mapBounds(currentPositions(map));
+  if (!b.w && !b.h) { applyMapZoom(1); return; }
+  const z = clamp(Math.min((vp.clientWidth - 100) / Math.max(b.w, 1), (vp.clientHeight - 100) / Math.max(b.h, 1)), 0.25, 1.6);
+  applyMapZoom(z);
+  vp.scrollLeft = Math.max(0, (b.minX - 40) * z);
+  vp.scrollTop = Math.max(0, (b.minY - 40) * z);
 }
 
 function selectNode(id, keepChain) {
@@ -4671,7 +4757,10 @@ function deleteSelected() {
       const before = (card.doc.bookmarks || []).length;
       card.doc.bookmarks = (card.doc.bookmarks || []).filter(b => !bmIds.has(b.id));
       bmGone = before - card.doc.bookmarks.length;
+      /* 线索如果挂在这些书签上，锚点一起摘掉，点过去才不会落到空处 */
+      (card.clues || []).forEach(c => { if (c.bmId && bmIds.has(c.bmId)) c.bmId = null; });
       if (bmGone) card.updatedAt = Date.now();
+      refreshOpenEditor(card);
     }
   }
   mapUI.selected = parentId || null;
@@ -4732,7 +4821,11 @@ function editNode(id) {
       /* 在导图上改名，等于改书签标题，回正文时书签栏同步 */
       const card = getCard(map.cardId);
       const bm = card && (card.doc.bookmarks || []).find(x => x.id === node.bmId);
-      if (bm) { bm.title = node.text; card.updatedAt = Date.now(); }
+      if (bm) {
+        bm.title = node.text;
+        card.updatedAt = Date.now();
+        refreshOpenEditor(card);
+      }
     }
     touch(map);
     save();
@@ -4759,7 +4852,8 @@ function startDrag(el, id, ev) {
   try { el.setPointerCapture(ev.pointerId); } catch (e) { }
 
   const move = e => {
-    const dx = e.clientX - sx, dy = e.clientY - sy;
+    const z = mapUI.zoom || 1;
+    const dx = (e.clientX - sx) / z, dy = (e.clientY - sy) / z;
     if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
     moved = true;
     el.classList.add('dragging');
@@ -4810,9 +4904,7 @@ function sizeStage() {
   });
   const W = Math.max(720, maxX + 80);
   const H = Math.max(460, maxY + 80);
-  const inner = $('#mapInner');
-  if (inner.style.width !== W + 'px') inner.style.width = W + 'px';
-  if (inner.style.height !== H + 'px') inner.style.height = H + 'px';
+  setStageSize(W, H);
   const links = $('#mapLinks');
   if (links.getAttribute('width') !== String(W)) links.setAttribute('width', W);
   if (links.getAttribute('height') !== String(H)) links.setAttribute('height', H);
@@ -5818,6 +5910,36 @@ function bindEvents() {
   };
   $('#mapViewport').addEventListener('pointerup', endPan);
   $('#mapViewport').addEventListener('pointercancel', endPan);
+
+  /* 滚轮缩放：空白处、节点上都生效，Ctrl/⌘+滚轮步进更大 */
+  $('#mapViewport').addEventListener('wheel', e => {
+    if (e.target.closest('.node-edit') || e.target.closest('#mapZoom')) return;
+    const vp = e.currentTarget;
+    const r = vp.getBoundingClientRect();
+    const mx = clamp(e.clientX - r.left, 0, r.width);
+    const my = clamp(e.clientY - r.top, 0, r.height);
+    let dy = e.deltaY;
+    if (e.deltaMode === 1) dy *= 16; else if (e.deltaMode === 2) dy *= r.height;
+    if (!dy) return;
+    e.preventDefault();
+    const step = e.ctrlKey || e.metaKey ? 0.18 : 0.11;
+    const k = Math.max(-1, Math.min(1, -dy / 100));
+    zoomMapAt((mapUI.zoom || 1) * Math.pow(1 + step, k), mx, my);
+    queueZoomSave();
+  }, { passive: false });
+
+  $('#mapZoom').addEventListener('click', e => {
+    const b = e.target.closest('[data-mz]') || e.target.closest('.mz-val');
+    if (!b || !e.target.closest('#mapZoom')) return;
+    const act = b.dataset.mz || 'reset';
+    const vp = $('#mapViewport');
+    const mx = vp.clientWidth / 2, my = vp.clientHeight / 2;
+    if (act === 'in') zoomMapAt((mapUI.zoom || 1) * 1.18, mx, my);
+    else if (act === 'out') zoomMapAt((mapUI.zoom || 1) / 1.18, mx, my);
+    else if (act === 'fit') fitMapZoom();
+    else { applyMapZoom(1); vp.scrollLeft = 0; vp.scrollTop = 0; }
+    queueZoomSave();
+  });
 
   $('#mapNodes').addEventListener('pointerdown', e => {
     if (e.target.closest('.nbtn') || e.target.closest('.node-edit')) return;
