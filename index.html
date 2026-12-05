@@ -507,6 +507,8 @@ body::after{
 .bm-item.lv-h1{font-size:12px;font-weight:600;color:var(--ink)}
 .bm-item.lv-h2{font-size:11.5px;color:var(--ink)}
 .bm-item.lv-text{font-size:11px;color:var(--dim)}
+.bm-item.lv-apx{font-size:10.5px;color:var(--faint)}
+.bm-item.lv-apx .bm-name{font-style:italic}
 .bm-root{border-bottom:1px solid var(--rule-soft);margin-bottom:3px;padding-bottom:8px}
 .bm-name{
   flex:1;min-width:0;overflow:hidden;word-break:break-word;line-height:1.35;
@@ -1436,6 +1438,7 @@ html[data-glass="on"] .toast{
     <button type="button" data-lv="h1" class="on">大标题</button>
     <button type="button" data-lv="h2">小标题</button>
     <button type="button" data-lv="text">正文</button>
+    <button type="button" data-lv="apx">附录</button>
   </div>
   <input class="bm-input" id="bmTitleInput" placeholder="空书签" maxlength="60" autocomplete="off">
   <div class="bm-foot">
@@ -2536,6 +2539,16 @@ function textNodesOf(root) {
   return out;
 }
 
+/* 书签级别：模组 → 大标题 → 小标题 → 正文 → 附录 */
+const BM_LEVELS = ['h1', 'h2', 'text', 'apx'];
+function bmDepthOf(level) {
+  const i = BM_LEVELS.indexOf(level);
+  return i < 0 ? 1 : i + 1;
+}
+function bmLevelAt(depth) {
+  return BM_LEVELS[Math.max(0, Math.min(BM_LEVELS.length - 1, depth - 1))];
+}
+
 class DocEditor {
   constructor(host, opts) {
     this.host = host;
@@ -2562,7 +2575,7 @@ class DocEditor {
         <aside class="de-side">
           <div class="de-side-head"><span>书签锚点</span><button class="mini" data-a="addbm" title="在正文里选中一句，再点这里加书签">＋</button></div>
           <div class="de-bms"></div>
-          <div class="de-side-foot">书签是正文里的锚点，分大 / 小 / 正文三级。双击名字可改名，▾ 折叠下级，拖动可改归属。</div>
+          <div class="de-side-foot">书签是正文里的锚点，分大标题 / 小标题 / 正文 / 附录四级。双击名字可改名，▾ 折叠下级，拖动可改归属。</div>
         </aside>
         <section class="de-main">
           <div class="de-tools">${TOOLBAR_HTML}</div>
@@ -2966,21 +2979,24 @@ class DocEditor {
   /* 缺 parentId 的老数据：按级别 + 正文顺序补出归属 */
   deriveParents() {
     const list = this.bookmarks();
-    let lastH1 = null, lastH2 = null;
+    const lastAt = [];
     list.forEach(b => {
+      const d = bmDepthOf(b.level);
       if (b.parentId === undefined) {
-        if (b.level === 'h2') b.parentId = lastH1 ? lastH1.id : null;
-        else if (b.level === 'text') b.parentId = (lastH2 || lastH1) ? (lastH2 || lastH1).id : null;
-        else b.parentId = null;
+        let parent = null;
+        for (let k = d - 1; k >= 1; k--) {
+          if (lastAt[k]) { parent = lastAt[k]; break; }
+        }
+        b.parentId = parent ? parent.id : null;
       }
-      if (b.level === 'h1') { lastH1 = b; lastH2 = null; }
-      else if (b.level === 'h2') lastH2 = b;
+      lastAt[d] = b;
+      for (let k = d + 1; k < lastAt.length; k++) lastAt[k] = null;
     });
   }
 
-  /* 级别永远等于深度：1 大标题 / 2 小标题 / 3+ 正文 */
+  /* 级别永远等于深度：1 大标题 / 2 小标题 / 3 正文 / 4 附录 */
   syncLevels() {
-    this.tree().forEach(x => { x.b.level = x.depth === 1 ? 'h1' : x.depth === 2 ? 'h2' : 'text'; });
+    this.tree().forEach(x => { x.b.level = bmLevelAt(x.depth); });
   }
 
   renderSide() {
@@ -3005,8 +3021,7 @@ class DocEditor {
     };
     const walk = (pid, depth) => {
       (kids.get(pid) || []).forEach(b => {
-        const lv = depth === 1 ? 'h1' : depth === 2 ? 'h2' : 'text';
-        const label = depth === 1 ? '大' : depth === 2 ? '小' : '文';
+        const lv = bmLevelAt(depth);
         const pad = 2 + (depth - 1) * 13;
         const has = (kids.get(b.id) || []).length > 0;
         const folded = has && this.folded.has(b.id);
@@ -3075,7 +3090,7 @@ class DocEditor {
       const t = this.doc.bookmarks.find(x => x.id === targetId);
       if (!t) return;
       const depth = this.depthMap();
-      if (depth.get(t.id) >= 3) parentId = t.parentId || null;   /* 挂在正文条目上 → 当同级 */
+      if (depth.get(t.id) >= BM_LEVELS.length) parentId = t.parentId || null;   /* 已在最深一级 → 当同级 */
       else parentId = t.id;
       /* 不能拖进自己的子孙里 */
       let p = parentId ? this.doc.bookmarks.find(x => x.id === parentId) : null;
@@ -3092,7 +3107,7 @@ class DocEditor {
     this.renderSide();
     this.opts.onChange && this.opts.onChange();
     this.opts.onStructural && this.opts.onStructural();
-    const lv = b.level === 'h1' ? '大标题' : b.level === 'h2' ? '小标题' : '正文条目';
+    const lv = b.level === 'h1' ? '大标题' : b.level === 'h2' ? '小标题' : b.level === 'apx' ? '附录条目' : '正文条目';
     toast(`「${b.title || '书签'}」现在是${lv}`);
   }
 
@@ -3246,12 +3261,15 @@ class DocEditor {
     const level = lvBtn ? lvBtn.dataset.lv : 'h1';
     const b = { id: uid(), title, level, quote: anchor.quote, pos: anchor.pos, parentId: null };
     /* 按选择级别先挂到它前面最近的上级；之后随便拖 */
-    if (level !== 'h1') {
+    const need = bmDepthOf(level);
+    if (need > 1) {
       const prev = this.bookmarks().filter(x => !Number.isFinite(x.pos) || !Number.isFinite(b.pos) || x.pos <= b.pos);
-      const lastH1 = [...prev].reverse().find(x => this.depthOfId(x.id) === 1);
-      const lastH2 = [...prev].reverse().find(x => this.depthOfId(x.id) === 2);
-      const target = level === 'text' ? (lastH2 || lastH1) : lastH1;
-      b.parentId = target ? target.id : null;
+      let best = null, bestD = 0;
+      prev.forEach(x => {
+        const d = this.depthOfId(x.id);
+        if (d < need && d >= bestD) { best = x; bestD = d; }
+      });
+      b.parentId = best ? best.id : null;
     }
     this.doc.bookmarks.push(b);
     this.syncLevels();
@@ -4234,17 +4252,19 @@ function rebuildFromCard(map, card) {
   const ids = new Set(list.map(b => b.id));
   /* 老数据没有显式归属：按级别和顺序补一份，效果和之前一致 */
   const parentOf = new Map();
-  let lastH1 = null, lastH2 = null;
+  const lastAt = [];
   list.forEach(b => {
     let p = b.parentId;
+    const d = bmDepthOf(b.level);
     if (p === undefined || (p && !ids.has(p))) {
-      if (b.level === 'h2') p = lastH1 ? lastH1.id : null;
-      else if (b.level === 'text') p = (lastH2 || lastH1) ? (lastH2 || lastH1).id : null;
-      else p = null;
+      p = null;
+      for (let k = d - 1; k >= 1; k--) {
+        if (lastAt[k]) { p = lastAt[k].id; break; }
+      }
     }
     parentOf.set(b.id, p || null);
-    if (b.level === 'h1') { lastH1 = b; lastH2 = null; }
-    else if (b.level === 'h2') lastH2 = b;
+    lastAt[d] = b;
+    for (let k = d + 1; k < lastAt.length; k++) lastAt[k] = null;
   });
 
   const bmNodes = new Map();
