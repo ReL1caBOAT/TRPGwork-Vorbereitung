@@ -1430,7 +1430,7 @@ html[data-glass="on"] .toast{
 <div class="dlg-scrim" id="bmScrim" hidden></div>
 <div class="bm-dlg" id="bmDlg" role="dialog" aria-label="新建书签">
   <div class="nd-head"><span>新建书签</span><button class="tp-x" id="bmClose" title="关闭">×</button></div>
-  <p class="nd-note">书签是对正文某句话的定位锚点，不复制内容；不填标题就叫「空书签」。</p>
+  <p class="nd-note">书签是对正文某句话的定位锚点，不复制内容；标题默认用你选中的句子，直接改写即可。</p>
   <p class="bm-quote empty" id="bmQuote"></p>
   <div class="bm-lvrow" id="bmLevels">
     <button type="button" data-lv="h1" class="on">大标题</button>
@@ -3200,7 +3200,9 @@ class DocEditor {
     scrim.hidden = false;
     dlg.classList.add('open');
     const input = document.getElementById('bmTitleInput');
-    input.value = '';
+    /* 选中的句子直接当默认书名，省得手打；进框全选，想改一按就替换 */
+    const q0 = this.pendingQuote ? String(this.pendingQuote.quote || '').replace(/\s+/g, ' ').trim() : '';
+    input.value = q0 ? q0.slice(0, 60) : '';
     const prev = document.getElementById('bmQuote');
     if (prev) {
       prev.classList.toggle('empty', !this.pendingQuote);
@@ -3213,7 +3215,7 @@ class DocEditor {
       const def = this.doc.bookmarks.some(b => b.level === 'h1') ? 'h2' : 'h1';
       [...lvRow.querySelectorAll('[data-lv]')].forEach(x => x.classList.toggle('on', x.dataset.lv === def));
     }
-    setTimeout(() => input.focus(), 60);
+    setTimeout(() => { input.focus(); if (input.value) input.select(); }, 60);
   }
 
   closeBookmarkDialog() {
